@@ -1038,6 +1038,40 @@ def switch_model(
 # Authenticated providers listing (for /model no-args display)
 # ---------------------------------------------------------------------------
 
+def _truncate_preserving_curated_floor(
+    model_ids: list[str],
+    curated: list[str],
+    max_models: int,
+) -> list[str]:
+    """Trim a provider's model list to max_models without losing the floor.
+
+    _merge_with_models_dev appends curated-only entries *after* the
+    models.dev entries, so a plain head-truncation silently discards the
+    curated floor whenever models.dev alone is longer than max_models
+    (opencode-go publishes 56 models against a 50-model cap, and the whole
+    curated floor was dropped with them).
+
+    The curated list is the guaranteed floor - models.dev only ever adds
+    names on top of it - so the truncation has to keep it.  Head order is
+    preserved; floor entries that were cut are appended back and the
+    oldest head entries give way to make room.
+    """
+    if max_models <= 0 or len(model_ids) <= max_models:
+        return list(model_ids)
+    floor = {m.strip().lower() for m in curated if m and m.strip()}
+    if not floor:
+        return list(model_ids[:max_models])
+    head = list(model_ids[:max_models])
+    head_keys = {m.strip().lower() for m in head}
+    rescued = [
+        m for m in model_ids
+        if m.strip().lower() in floor and m.strip().lower() not in head_keys
+    ]
+    if not rescued:
+        return head
+    return head[: max_models - len(rescued)] + rescued
+
+
 def list_authenticated_providers(
     current_provider: str = "",
     current_base_url: str = "",
@@ -1243,7 +1277,9 @@ def list_authenticated_providers(
             if hermes_id in _MODELS_DEV_PREFERRED:
                 model_ids = _merge_with_models_dev(hermes_id, model_ids)
         total = len(model_ids)
-        top = model_ids[:max_models]
+        top = _truncate_preserving_curated_floor(
+            model_ids, curated.get(hermes_id, []), max_models
+        )
 
         slug = hermes_id
         pinfo = _mdev_pinfo(mdev_id)
@@ -1369,7 +1405,11 @@ def list_authenticated_providers(
                 if hermes_slug in _MODELS_DEV_PREFERRED:
                     model_ids = _merge_with_models_dev(hermes_slug, model_ids)
         total = len(model_ids)
-        top = model_ids[:max_models]
+        top = _truncate_preserving_curated_floor(
+            model_ids,
+            curated.get(hermes_slug, []) or curated.get(pid, []),
+            max_models,
+        )
 
         results.append({
             "slug": hermes_slug,

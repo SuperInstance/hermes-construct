@@ -126,9 +126,30 @@ def _run_switch(raw_input: str, **extra):
         # For other providers, return empty so tests don't depend on them.
         return []
 
+    # ``switch_model`` also validates the requested model against the
+    # provider's *current* catalog and auto-corrects to the closest id
+    # (``get_close_matches``).  That lookup is a second, unmocked live
+    # source, so patching only ``list_provider_models`` left the test
+    # hitting the network and resolving against whatever models.dev
+    # publishes today - opencode-go renamed deepseek-v4-flash to
+    # deepseek-v4.1-flash, which is why this test asserted an id the
+    # provider no longer serves.  Stub the validation collaborator too so
+    # the mocked snapshot is the only catalog in play, exactly as this
+    # helper's docstring says it intends.
+    def fake_validate_requested_model(requested, provider, **_kwargs):
+        return {
+            "accepted": True,
+            "persist": True,
+            "recognized": True,
+            "message": None,
+        }
+
     with patch(
         "hermes_cli.model_switch.list_provider_models",
         side_effect=fake_list_provider_models,
+    ), patch(
+        "hermes_cli.models.validate_requested_model",
+        side_effect=fake_validate_requested_model,
     ):
         return switch_model(raw_input=raw_input, **defaults)
 

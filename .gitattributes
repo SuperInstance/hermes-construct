@@ -1,2 +1,10 @@
-# Auto-generated files — collapse diffs and exclude from language stats
+# Auto-generated files - collapse diffs and exclude from language stats
 web/package-lock.json linguist-generated=true
+
+# Nix sources embed shell scripts in '' strings; CRLF in a .nix file
+# contaminates every generated script with CR and breaks bash.
+*.nix text eol=lf
+
+# Shell scripts are executed directly; CRLF breaks them the same way
+# (bash: syntax error near unexpected token '{\r').
+*.sh text eol=lf
