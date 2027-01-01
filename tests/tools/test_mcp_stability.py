@@ -347,11 +347,18 @@ class TestStdioPgroupReaping:
         parent_pgid = os.getpgid(parent.pid)
         # Wait for parent to exit and grandchild to spin up.
         parent.wait(timeout=5)
+        # The grandchild creates the pid file with open(..., "w") and only
+        # then writes the pid, so the file can be observed while it is
+        # still empty. Wait for it to hold a value, not just to exist.
         deadline = _time.time() + 5
-        while _time.time() < deadline and not grandchild_pid_file.exists():
+        while _time.time() < deadline:
+            if grandchild_pid_file.exists() and grandchild_pid_file.read_text().strip():
+                break
             _time.sleep(0.05)
         assert grandchild_pid_file.exists(), "grandchild did not start"
-        grandchild_pid = int(grandchild_pid_file.read_text().strip())
+        grandchild_pid_text = grandchild_pid_file.read_text().strip()
+        assert grandchild_pid_text, "grandchild pid file was still empty"
+        grandchild_pid = int(grandchild_pid_text)
 
         # Sanity: grandchild is alive and shares the parent's pgid.
         assert psutil.pid_exists(grandchild_pid)

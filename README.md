@@ -58,6 +58,25 @@ curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scri
 source ~/.bashrc
 ```
 
+### Install on Windows
+
+Native Windows is supported by this fork, which ships a PowerShell
+installer next to the Unix one-liner above:
+
+```powershell
+irm https://raw.githubusercontent.com/SuperInstance/hermes-construct/main/scripts/install.ps1 | iex
+```
+
+Or install from a clone of this repository:
+
+```powershell
+git clone https://github.com/SuperInstance/hermes-construct.git
+cd hermes-construct
+powershell -ExecutionPolicy Bypass -File scripts/install.ps1
+```
+
+`scripts/install.cmd` does the same thing from a plain `cmd.exe` prompt.
+
 ### Clone this fork
 
 ```bash
