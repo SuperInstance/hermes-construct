@@ -58,7 +58,7 @@ on:
       - '.github/workflows/uv-lockfile-check.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: uv-lockfile-check-${{ github.event.pull_request.number || github.ref }}
